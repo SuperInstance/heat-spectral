@@ -1,3 +1,4 @@
+#![allow(clippy::needless_range_loop)]
 #[cfg(test)]
 mod tests {
     use heat_spectral::*;
@@ -5,7 +6,7 @@ mod tests {
     // ── Graph construction ──
 
     fn path_graph(n: usize) -> Graph {
-        let mut g = Graph::new(n);
+        let mut g = Graph::new(n).unwrap();
         for i in 0..n.saturating_sub(1) {
             g.add_edge(i, i + 1, 1.0).unwrap();
         }
@@ -13,7 +14,7 @@ mod tests {
     }
 
     fn complete_graph(n: usize) -> Graph {
-        let mut g = Graph::new(n);
+        let mut g = Graph::new(n).unwrap();
         for i in 0..n {
             for j in (i + 1)..n {
                 g.add_edge(i, j, 1.0).unwrap();
@@ -23,7 +24,7 @@ mod tests {
     }
 
     fn cycle_graph(n: usize) -> Graph {
-        let mut g = Graph::new(n);
+        let mut g = Graph::new(n).unwrap();
         for i in 0..n {
             g.add_edge(i, (i + 1) % n, 1.0).unwrap();
         }
@@ -31,7 +32,7 @@ mod tests {
     }
 
     fn star_graph(n: usize) -> Graph {
-        let mut g = Graph::new(n);
+        let mut g = Graph::new(n).unwrap();
         for i in 1..n {
             g.add_edge(0, i, 1.0).unwrap();
         }
@@ -42,7 +43,7 @@ mod tests {
 
     #[test]
     fn test_graph_node_count() {
-        let g = Graph::new(5);
+        let g = Graph::new(5).unwrap();
         assert_eq!(g.node_count(), 5);
     }
 
@@ -61,23 +62,23 @@ mod tests {
     #[test]
     fn test_graph_degree() {
         let g = complete_graph(3);
-        assert_eq!(g.degree(0), 2.0);
-        assert_eq!(g.degree(1), 2.0);
-        assert_eq!(g.degree(2), 2.0);
+        assert_eq!(g.degree(0), Some(2.0));
+        assert_eq!(g.degree(1), Some(2.0));
+        assert_eq!(g.degree(2), Some(2.0));
     }
 
     #[test]
     fn test_star_graph_degrees() {
         let g = star_graph(5);
-        assert_eq!(g.degree(0), 4.0);
+        assert_eq!(g.degree(0), Some(4.0));
         for i in 1..5 {
-            assert_eq!(g.degree(i), 1.0);
+            assert_eq!(g.degree(i), Some(1.0));
         }
     }
 
     #[test]
     fn test_invalid_edge() {
-        let mut g = Graph::new(3);
+        let mut g = Graph::new(3).unwrap();
         assert!(g.add_edge(0, 5, 1.0).is_err());
     }
 
@@ -151,7 +152,7 @@ mod tests {
 
     #[test]
     fn test_weighted_laplacian() {
-        let mut g = Graph::new(2);
+        let mut g = Graph::new(2).unwrap();
         g.add_edge(0, 1, 3.0).unwrap();
         let l = g.laplacian();
         assert!((l[0][0] - 3.0).abs() < 1e-10);
@@ -198,13 +199,13 @@ mod tests {
 
     #[test]
     fn test_heat_kernel_negative_tau_error() {
-        let g = Graph::new(2);
+        let g = Graph::new(2).unwrap();
         assert!(HeatKernel::new(g, -1.0, 5).is_err());
     }
 
     #[test]
     fn test_heat_kernel_zero_order_error() {
-        let g = Graph::new(2);
+        let g = Graph::new(2).unwrap();
         assert!(HeatKernel::new(g, 1.0, 0).is_err());
     }
 
@@ -241,8 +242,8 @@ mod tests {
         let result = sim.run(&u0).unwrap();
         // Conservation ratio should be close to 1.0
         assert!(
-            (result.conservation_ratio - 1.0).abs() < 0.1,
-            "conservation ratio = {}",
+            (result.conservation_ratio.unwrap() - 1.0).abs() < 0.1,
+            "conservation ratio = {:?}",
             result.conservation_ratio
         );
     }
@@ -361,7 +362,7 @@ mod tests {
 
     #[test]
     fn test_fiedler_too_few_nodes() {
-        let g = Graph::new(1);
+        let g = Graph::new(1).unwrap();
         assert!(fiedler(&g).is_err());
     }
 
@@ -389,15 +390,15 @@ mod tests {
 
     #[test]
     fn test_empty_graph() {
-        let g = Graph::new(0);
+        let g = Graph::new(0).unwrap();
         assert_eq!(g.node_count(), 0);
         assert_eq!(g.edge_count(), 0);
     }
 
     #[test]
     fn test_single_node() {
-        let g = Graph::new(1);
-        assert_eq!(g.degree(0), 0.0);
+        let g = Graph::new(1).unwrap();
+        assert_eq!(g.degree(0), Some(0.0));
     }
 
     #[test]

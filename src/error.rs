@@ -15,6 +15,14 @@ pub enum HeatError {
     InvalidOrder { order: usize },
     #[error("signal length {len} does not match graph size {n}")]
     SignalMismatch { len: usize, n: usize },
+    #[error("bad input: {0}")]
+    BadInput(&'static str),
+    #[error("dt = {dt} is not stable for this graph; it must be below {limit}")]
+    Unstable { dt: f64, limit: f64 },
+    #[error("the value could not be resolved in double precision")]
+    NoConvergence,
+    #[error("Chebyshev order {order} is too small for this tau and graph")]
+    OrderTooSmall { order: usize },
 }
 
 pub type Result<T> = std::result::Result<T, HeatError>;

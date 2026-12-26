@@ -1,7 +1,9 @@
 [package]
 name = "heat-spectral"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
+readme = "README.md"
+exclude = [".github/", "target/"]
 description = "Heat diffusion on graphs — equilibration time, spectral filtering, Fiedler value"
 license = "MIT"
 repository = "https://github.com/SuperInstance/heat-spectral"
