@@ -143,7 +143,10 @@ mod tests {
         g.add_edge(0, 2, 1.0).unwrap();
         let l3 = g.laplacian();
         // After adding edge 0-2, L[0][2] should be -1
-        assert!((l3[0][2] - (-1.0)).abs() < 1e-10, "cache should be invalidated after edge add");
+        assert!(
+            (l3[0][2] - (-1.0)).abs() < 1e-10,
+            "cache should be invalidated after edge add"
+        );
     }
 
     #[test]
@@ -165,7 +168,13 @@ mod tests {
         let result = kernel.apply(&x).unwrap();
         // exp(0) = I, so result should be approximately x
         for i in 0..3 {
-            assert!((result[i] - x[i]).abs() < 0.1, "result[{}] = {} vs {}", i, result[i], x[i]);
+            assert!(
+                (result[i] - x[i]).abs() < 0.1,
+                "result[{}] = {} vs {}",
+                i,
+                result[i],
+                x[i]
+            );
         }
     }
 
@@ -179,7 +188,11 @@ mod tests {
         // exp(0) = 1, so result should be constant
         let mean = result.iter().sum::<f64>() / result.len() as f64;
         for v in &result {
-            assert!((v - mean).abs() < 0.2, "deviation from mean: {}", (v - mean).abs());
+            assert!(
+                (v - mean).abs() < 0.2,
+                "deviation from mean: {}",
+                (v - mean).abs()
+            );
         }
     }
 
@@ -211,7 +224,11 @@ mod tests {
         let result = kernel.apply(&x).unwrap();
         // Should be close to zero (high frequency is damped)
         let norm: f64 = result.iter().map(|v| v * v).sum::<f64>().sqrt();
-        assert!(norm < 1.0, "high frequency should be suppressed, norm = {}", norm);
+        assert!(
+            norm < 1.0,
+            "high frequency should be suppressed, norm = {}",
+            norm
+        );
     }
 
     // ── Diffusion simulator ──
@@ -274,7 +291,8 @@ mod tests {
         // Low-frequency signal + noise
         let mut signal = vec![0.0; 10];
         for i in 0..10 {
-            signal[i] = (i as f64 / 10.0 * std::f64::consts::PI).sin() + 0.3 * ((i * 7) as f64).sin();
+            signal[i] =
+                (i as f64 / 10.0 * std::f64::consts::PI).sin() + 0.3 * ((i * 7) as f64).sin();
         }
         let filtered = spectral_filter(&mut g, &signal, 2.0, 15).unwrap();
         // Filtered should be smoother (less variation between neighbors)
@@ -285,7 +303,10 @@ mod tests {
             variation_before += (signal[i] - signal[j]).powi(2);
             variation_after += (filtered[i] - filtered[j]).powi(2);
         }
-        assert!(variation_after < variation_before, "filter should reduce variation");
+        assert!(
+            variation_after < variation_before,
+            "filter should reduce variation"
+        );
     }
 
     // ── Fiedler value ──
@@ -332,7 +353,10 @@ mod tests {
     fn test_algebraic_connectivity() {
         let g = complete_graph(3);
         let ac = algebraic_connectivity(&g).unwrap();
-        assert!(ac > 0.0, "algebraic connectivity should be positive for connected graph");
+        assert!(
+            ac > 0.0,
+            "algebraic connectivity should be positive for connected graph"
+        );
     }
 
     #[test]

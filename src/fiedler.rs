@@ -44,9 +44,11 @@ fn power_iteration_smallest(mat: &[Vec<f64>], iters: usize) -> (f64, Vec<f64>) {
     // Use inverse iteration with shift near 0
     // (L - σI)⁻¹ x where σ = -epsilon (so we find eigval closest to -epsilon ≈ 0)
     let sigma = -1e-8;
-    let mut v: Vec<f64> = (0..n).map(|i| i as f64 + 1.0 ).collect();
+    let mut v: Vec<f64> = (0..n).map(|i| i as f64 + 1.0).collect();
     let norm = v.iter().map(|x| x * x).sum::<f64>().sqrt();
-    for x in &mut v { *x /= norm; }
+    for x in &mut v {
+        *x /= norm;
+    }
 
     for _ in 0..iters {
         // Solve (L - σI) y = v using simple Gauss-Seidel
@@ -74,22 +76,28 @@ fn power_iteration_smallest_deflated(
     let sigma = -1e-8;
 
     // Start with a random vector orthogonal to v1
-    let mut v: Vec<f64> = (0..n).map(|i| i as f64 + 1.0 ).collect();
+    let mut v: Vec<f64> = (0..n).map(|i| i as f64 + 1.0).collect();
     // Project out v1
     let dot: f64 = v.iter().zip(v1.iter()).map(|(a, b)| a * b).sum();
-    for i in 0..n { v[i] -= dot * v1[i]; }
+    for i in 0..n {
+        v[i] -= dot * v1[i];
+    }
     let norm = v.iter().map(|x| x * x).sum::<f64>().sqrt();
     if norm < 1e-15 {
         // Degenerate case
         return (0.0, vec![0.0; n]);
     }
-    for x in &mut v { *x /= norm; }
+    for x in &mut v {
+        *x /= norm;
+    }
 
     for _ in 0..iters {
         let mut y = solve_shifted(mat, sigma, &v, 50);
         // Project out v1
         let dot: f64 = y.iter().zip(v1.iter()).map(|(a, b)| a * b).sum();
-        for i in 0..n { y[i] -= dot * v1[i]; }
+        for i in 0..n {
+            y[i] -= dot * v1[i];
+        }
         let norm = y.iter().map(|x| x * x).sum::<f64>().sqrt();
         if norm > 1e-15 {
             v = y.iter().map(|x| x / norm).collect();

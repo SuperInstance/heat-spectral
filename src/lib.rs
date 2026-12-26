@@ -33,17 +33,17 @@
 //! let smoothed = kernel.apply(&signal).unwrap();
 //! ```
 
-mod error;
-mod graph;
-mod laplacian;
-mod kernel;
 mod diffusion;
-mod filter;
+mod error;
 mod fiedler;
+mod filter;
+mod graph;
+mod kernel;
+mod laplacian;
 
+pub use diffusion::{DiffusionResult, DiffusionSimulator};
 pub use error::{HeatError, Result};
+pub use fiedler::{algebraic_connectivity, fiedler};
+pub use filter::{multiscale_filter, spectral_filter};
 pub use graph::Graph;
 pub use kernel::HeatKernel;
-pub use diffusion::{DiffusionResult, DiffusionSimulator};
-pub use filter::{spectral_filter, multiscale_filter};
-pub use fiedler::{fiedler, algebraic_connectivity};

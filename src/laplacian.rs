@@ -35,7 +35,9 @@ pub fn max_eigenvalue(mat: &[Vec<f64>], iters: usize) -> f64 {
     }
     let mut v: Vec<f64> = (0..n).map(|i| (i as f64 + 1.0) / n as f64).collect();
     let norm = v.iter().map(|x| x * x).sum::<f64>().sqrt();
-    for x in &mut v { *x /= norm; }
+    for x in &mut v {
+        *x /= norm;
+    }
 
     let mut lambda = 0.0;
     for _ in 0..iters {

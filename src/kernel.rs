@@ -59,7 +59,10 @@ impl HeatKernel {
         // L_hat x = scale * L x - x
         let apply_l_hat = |v: &[f64]| -> Vec<f64> {
             let lv = mat_vec(&lap, v);
-            v.iter().zip(lv.iter()).map(|(xi, li)| scale * li - xi).collect()
+            v.iter()
+                .zip(lv.iter())
+                .map(|(xi, li)| scale * li - xi)
+                .collect()
         };
 
         // Clenshaw: compute sum_k c_k T_k(L_hat) x
@@ -83,7 +86,7 @@ impl HeatKernel {
         }
 
         // result = c0 * x + c1 * L_hat x - bk_plus1 (which holds b_2 from the first step... )
-        // Actually: result = c0 * x + b_1 where b_1 = c1 * x + L_hat * b_0 - b_(-1)... 
+        // Actually: result = c0 * x + b_1 where b_1 = c1 * x + L_hat * b_0 - b_(-1)...
         // With Clenshaw: result = c0/2 * x + b_0 but we already used c[j]*x in loop for j=0..k-1
         // Let me redo this properly.
 
@@ -94,7 +97,7 @@ impl HeatKernel {
 
         // Reset and do it properly
         let mut b_next = vec![0.0; n]; // b_{k}
-        let mut b_cur: Vec<f64>;       // b_{k-1}
+        let mut b_cur: Vec<f64>; // b_{k-1}
 
         // Start from j = k-1 down to 0
         b_cur = vec![0.0; n];
@@ -193,8 +196,8 @@ fn chebyshev_coeffs_exp(tau: f64, lambda_max: f64, k: usize) -> Vec<f64> {
     for j in 0..k {
         let mut sum = 0.0;
         for (i, &fv) in f_vals.iter().enumerate() {
-            let angle = std::f64::consts::PI * j as f64 * (2 * i + 1) as f64
-                / (2 * n_samples) as f64;
+            let angle =
+                std::f64::consts::PI * j as f64 * (2 * i + 1) as f64 / (2 * n_samples) as f64;
             sum += fv * angle.cos();
         }
         let cj = sum * 2.0 / n_samples as f64;

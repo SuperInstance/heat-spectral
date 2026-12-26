@@ -87,14 +87,18 @@ fn estimate_eq_time(lap: &[Vec<f64>]) -> f64 {
     let _lambda_max = {
         let mut v: Vec<f64> = (0..n).map(|i| i as f64 + 1.0).collect();
         let norm = v.iter().map(|x| x * x).sum::<f64>().sqrt();
-        for x in &mut v { *x /= norm; }
+        for x in &mut v {
+            *x /= norm;
+        }
         let mut lam = 0.0;
         for _ in 0..200 {
             let mv = mat_vec(lap, &v);
             lam = v.iter().zip(mv.iter()).map(|(a, b)| a * b).sum();
             let norm = mv.iter().map(|x| x * x).sum::<f64>().sqrt();
             if norm > 0.0 {
-                for (x, &y) in v.iter_mut().zip(mv.iter()) { *x = y / norm; }
+                for (x, &y) in v.iter_mut().zip(mv.iter()) {
+                    *x = y / norm;
+                }
             }
         }
         lam

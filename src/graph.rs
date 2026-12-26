@@ -57,8 +57,14 @@ impl Graph {
                 n: self.n,
             });
         }
-        let had_i = self.adj[i].iter().position(|(v, _)| *v == j).map(|p| self.adj[i].remove(p).1);
-        let had_j = self.adj[j].iter().position(|(v, _)| *v == i).map(|p| self.adj[j].remove(p).1);
+        let had_i = self.adj[i]
+            .iter()
+            .position(|(v, _)| *v == j)
+            .map(|p| self.adj[i].remove(p).1);
+        let had_j = self.adj[j]
+            .iter()
+            .position(|(v, _)| *v == i)
+            .map(|p| self.adj[j].remove(p).1);
         let removed = had_i.is_some() || had_j.is_some();
         if removed {
             self.laplacian_cached = None;
@@ -95,7 +101,11 @@ impl Graph {
         let inv_sqrt_deg: Vec<f64> = (0..n)
             .map(|i| {
                 let d = self.degree(i);
-                if d > 0.0 { 1.0 / d.sqrt() } else { 0.0 }
+                if d > 0.0 {
+                    1.0 / d.sqrt()
+                } else {
+                    0.0
+                }
             })
             .collect();
         for i in 0..n {

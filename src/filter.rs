@@ -14,7 +14,10 @@ pub fn spectral_filter(
 ) -> Result<Vec<f64>> {
     let n = graph.node_count();
     if signal.len() != n {
-        return Err(HeatError::SignalMismatch { len: signal.len(), n });
+        return Err(HeatError::SignalMismatch {
+            len: signal.len(),
+            n,
+        });
     }
     if tau < 0.0 {
         return Err(HeatError::NegativeTau { tau });
