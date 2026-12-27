@@ -25,7 +25,18 @@ and a Chebyshev order large enough for the `tau` you ask for (error about
 
 ## Install
 
-`cargo add heat-spectral` (see crates.io).
+`cargo add heat-spectral`, or in `Cargo.toml`:
+
+```toml
+[dependencies]
+heat-spectral = "0.2.1"
+```
+
+## Related crates
+
+- [lau-harmonic-analysis](https://crates.io/crates/lau-harmonic-analysis) — Discrete signal processing: DFT/FFT, Fourier series, windows, Haar wavelet, periodograms, numerical Laplace and Z transforms
+- [ergodic-transport](https://crates.io/crates/ergodic-transport) — Ergodic theory for Markov chains: stationary distributions, mixing time, Birkhoff bounds, Wasserstein drift and consumption control
+- [conservation-sheaf-flow](https://crates.io/crates/conservation-sheaf-flow) — Vector diffusion on a graph with one restriction map per edge, with spectral gap and conservation checks
 
 ## Licence
 

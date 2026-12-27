@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1
+
+Hardening release: version 0.2.0->0.2.1; README install snippet added; README related-crates cross-links.
+
 ## 0.2.0
 
 - `equilibrium_time` is `1 / lambda2` (it was `1 / mean degree`), and `None`
