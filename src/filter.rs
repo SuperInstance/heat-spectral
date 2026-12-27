@@ -14,15 +14,11 @@ pub fn spectral_filter(
 ) -> Result<Vec<f64>> {
     let n = graph.node_count();
     if signal.len() != n {
-        return Err(HeatError::SignalMismatch { len: signal.len(), n });
+        return Err(HeatError::SignalMismatch {
+            len: signal.len(),
+            n,
+        });
     }
-    if tau < 0.0 {
-        return Err(HeatError::NegativeTau { tau });
-    }
-    if order == 0 {
-        return Err(HeatError::InvalidOrder { order });
-    }
-
     let mut kernel = HeatKernel::new(graph.clone(), tau, order)?;
     let filtered = kernel.apply(signal)?;
     Ok(filtered)
@@ -37,8 +33,14 @@ pub fn multiscale_filter(
     order: usize,
 ) -> Result<Vec<f64>> {
     let n = graph.node_count();
+    if signal.len() != n {
+        return Err(HeatError::SignalMismatch {
+            len: signal.len(),
+            n,
+        });
+    }
     if taus.is_empty() {
-        return Ok(signal.to_vec());
+        return Err(HeatError::BadInput("no diffusion times given"));
     }
 
     let mut acc = vec![0.0; n];

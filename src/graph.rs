@@ -1,7 +1,9 @@
+use crate::eigen::MAX_NODES;
 use crate::error::{HeatError, Result};
 
 /// Undirected weighted graph stored as an adjacency list.
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[serde(try_from = "Stored")]
 pub struct Graph {
     adj: Vec<Vec<(usize, f64)>>,
     n: usize,
@@ -9,17 +11,70 @@ pub struct Graph {
     laplacian_cached: Option<Vec<Vec<f64>>>,
 }
 
+/// The saved form of a [`Graph`], checked before it becomes one.
+#[derive(serde::Deserialize)]
+struct Stored {
+    adj: Vec<Vec<(usize, f64)>>,
+    n: usize,
+}
+
+impl TryFrom<Stored> for Graph {
+    type Error = HeatError;
+
+    fn try_from(s: Stored) -> Result<Self> {
+        if s.adj.len() != s.n {
+            return Err(HeatError::BadInput("adjacency length differs from n"));
+        }
+        let mut graph = Graph::new(s.n)?;
+        for (i, list) in s.adj.iter().enumerate() {
+            for &(j, w) in list {
+                let back = s
+                    .adj
+                    .get(j)
+                    .map_or(0, |l| l.iter().filter(|&&(k, x)| k == i && x == w).count());
+                if back != list.iter().filter(|&&(k, x)| k == j && x == w).count() {
+                    return Err(HeatError::BadInput("adjacency is not symmetric"));
+                }
+                if i <= j {
+                    graph.add_edge(i, j, w)?;
+                }
+            }
+        }
+        Ok(graph)
+    }
+}
+
 impl Graph {
-    /// Create an empty graph with `n` nodes and no edges.
-    pub fn new(n: usize) -> Self {
-        Self {
+    /// An edgeless graph on `n` nodes, at most [`MAX_NODES`].
+    pub fn new(n: usize) -> Result<Self> {
+        if n > MAX_NODES {
+            return Err(HeatError::BadInput("too many nodes"));
+        }
+        Ok(Self {
             adj: vec![Vec::new(); n],
             n,
             laplacian_cached: None,
-        }
+        })
     }
 
-    /// Number of nodes.
+    /// Whether every node is reachable from every other.
+    pub fn is_connected(&self) -> bool {
+        let mut seen = vec![false; self.n];
+        let mut todo: Vec<usize> = (0..self.n.min(1)).collect();
+        while let Some(i) = todo.pop() {
+            if !seen[i] {
+                seen[i] = true;
+                todo.extend(
+                    self.adj[i]
+                        .iter()
+                        .filter(|&&(j, w)| w > 0.0 && !seen[j])
+                        .map(|&(j, _)| j),
+                );
+            }
+        }
+        seen.iter().all(|&s| s)
+    }
+
     pub fn node_count(&self) -> usize {
         self.n
     }
@@ -31,8 +86,9 @@ impl Graph {
     }
 
     /// Degree (sum of weights) of node `i`.
-    pub fn degree(&self, i: usize) -> f64 {
-        self.adj[i].iter().map(|(_, w)| w).sum()
+    /// Weighted degree, or `None` for a node that does not exist.
+    pub fn degree(&self, i: usize) -> Option<f64> {
+        Some(self.neighbors(i)?.iter().map(|(_, w)| w).sum())
     }
 
     /// Add an undirected edge `(i, j)` with weight `w`.  Invalidates the Laplacian cache.
@@ -42,6 +98,12 @@ impl Graph {
                 index: i.max(j),
                 n: self.n,
             });
+        }
+        if i == j {
+            return Err(HeatError::BadInput("self-loops are not supported"));
+        }
+        if !(w.is_finite() && w >= 0.0) {
+            return Err(HeatError::BadInput("edge weight must be finite and >= 0"));
         }
         self.adj[i].push((j, w));
         self.adj[j].push((i, w));
@@ -57,9 +119,11 @@ impl Graph {
                 n: self.n,
             });
         }
-        let had_i = self.adj[i].iter().position(|(v, _)| *v == j).map(|p| self.adj[i].remove(p).1);
-        let had_j = self.adj[j].iter().position(|(v, _)| *v == i).map(|p| self.adj[j].remove(p).1);
-        let removed = had_i.is_some() || had_j.is_some();
+        // Every parallel edge between the two goes.
+        let before = self.adj[i].len() + self.adj[j].len();
+        self.adj[i].retain(|&(v, _)| v != j);
+        self.adj[j].retain(|&(v, _)| v != i);
+        let removed = before != self.adj[i].len() + self.adj[j].len();
         if removed {
             self.laplacian_cached = None;
         }
@@ -67,8 +131,8 @@ impl Graph {
     }
 
     /// Adjacency list reference for node `i`.
-    pub fn neighbors(&self, i: usize) -> &[(usize, f64)] {
-        &self.adj[i]
+    pub fn neighbors(&self, i: usize) -> Option<&[(usize, f64)]> {
+        self.adj.get(i).map(Vec::as_slice)
     }
 
     /// Compute the **unnormalized** Laplacian `L = D - A` (cached).
@@ -77,7 +141,7 @@ impl Graph {
             let n = self.n;
             let mut l = vec![vec![0.0; n]; n];
             for (i, row) in l.iter_mut().enumerate() {
-                let deg = self.degree(i);
+                let deg: f64 = self.adj[i].iter().map(|(_, w)| w).sum();
                 row[i] = deg;
                 for &(j, w) in &self.adj[i] {
                     row[j] -= w;
@@ -94,12 +158,17 @@ impl Graph {
         let mut l = vec![vec![0.0; n]; n];
         let inv_sqrt_deg: Vec<f64> = (0..n)
             .map(|i| {
-                let d = self.degree(i);
-                if d > 0.0 { 1.0 / d.sqrt() } else { 0.0 }
+                let d: f64 = self.adj[i].iter().map(|(_, w)| w).sum();
+                if d > 0.0 {
+                    1.0 / d.sqrt()
+                } else {
+                    0.0
+                }
             })
             .collect();
         for i in 0..n {
-            l[i][i] = 1.0;
+            // An isolated node has an empty row.
+            l[i][i] = if inv_sqrt_deg[i] > 0.0 { 1.0 } else { 0.0 };
             for &(j, w) in &self.adj[i] {
                 l[i][j] -= inv_sqrt_deg[i] * w * inv_sqrt_deg[j];
             }
